@@ -2,59 +2,124 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tirzah Ads Academy</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #101827;
-      color: white;
-      text-align: center;
-    }
-    header {
-      padding: 25px;
-      background: #080e19;
-    }
-    h1 { color: #e8c46b; }
-    .hero { padding: 75px 20px; }
-    .hero h2 { font-size: 34px; }
-    p { line-height: 1.7; color: #ddd; }
-    .courses { padding: 30px 15px; }
-    .course {
-      background: #1d293b;
-      margin: 12px auto;
-      padding: 20px;
-      max-width: 400px;
-      border-radius: 12px;
-    }
-    footer { padding: 25px; color: #aaa; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirzah Ads Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#080e19;padding:22px;text-align:center}
+h1,h2{color:#e8c46b}
+main{max-width:700px;margin:30px auto;padding:18px}
+section{background:#1d293b;padding:22px;border-radius:12px;margin-bottom:20px}
+input,button{width:100%;padding:14px;margin:8px 0;box-sizing:border-box;border-radius:7px;font-size:16px}
+input{background:#101827;color:white;border:1px solid #667085}
+button{background:#e8c46b;color:#101827;border:0;font-weight:bold}
+.course{background:#29374d;padding:15px;margin:10px 0;border-radius:8px}
+#dashboard{display:none}
+#message{color:#e8c46b}
+footer{text-align:center;padding:25px;color:#aaa}
+</style>
 </head>
 <body>
-  <header>
-    <h1>TIRZAH ADS ACADEMY</h1>
-    <p>Learn. Advertise. Grow.</p>
-  </header>
+<header>
+<h1>TIRZAH ADS ACADEMY</h1>
+<p>Learn. Advertise. Grow.</p>
+</header>
+<main>
+<section>
+<h2>Become a Digital Advertising Expert</h2>
+<p>Learn how to create, manage and optimise successful advertising campaigns.</p>
+</section>
 
-  <section class="hero">
-    <h2>Become a Digital Advertising Expert</h2>
-    <p>Learn how to create, manage and optimise successful advertising campaigns across leading social media and digital platforms.</p>
-  </section>
+<section id="account">
+<h2>Student Registration</h2>
+<input id="name" placeholder="Full name">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password (minimum 8 characters)">
+<button id="register">Create Student Account</button>
 
-  <section class="courses">
-    <h2>Our Courses</h2>
-    <div class="course">Meta Ads</div>
-    <div class="course">TikTok Ads</div>
-    <div class="course">Google Ads</div>
-    <div class="course">LinkedIn Ads</div>
-    <div class="course">Snapchat Ads</div>
-    <div class="course">Digital Marketing</div>
-  </section>
+<h2>Student Login</h2>
+<input id="loginEmail" type="email" placeholder="Email address">
+<input id="loginPassword" type="password" placeholder="Password">
+<button id="login">Login</button>
+<p id="message"></p>
+</section>
 
-  <footer>
-    <p>© 2026 Tirzah Ads Academy. All rights reserved.</p>
-  </footer>
+<section id="dashboard">
+<h2>Student Dashboard</h2>
+<p id="welcome"></p>
+<h3>Available Courses</h3>
+<div id="courses">Loading courses...</div>
+<button id="logout">Log Out</button>
+</section>
+</main>
+<footer>© 2026 Tirzah Ads Academy. All rights reserved.</footer>
+
+<script>
+const SUPABASE_URL = "https://lezvenfhrjjuovcujcek.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9ugE8APfhl9XOplB_-LIlg_03nLZu5O" ;
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const msg = document.getElementById("message");
+
+document.getElementById("register").onclick = async () => {
+const fullName = document.getElementById("name").value.trim();
+const email = document.getElementById("email").value.trim();
+const password = document.getElementById("password").value;
+if(!fullName || !email || password.length < 8){
+msg.textContent="Enter your name, email and a password of at least 8 characters.";
+return;
+}
+msg.textContent="Creating account...";
+const {data,error}=await db.auth.signUp({
+email,password,options:{data:{full_name:fullName}}
+});
+if(error){msg.textContent=error.message;return;}
+msg.textContent=data.session?"Account created!":"Please check your email to confirm your registration, then log in.";
+if(data.session) showDashboard(data.user);
+};
+
+document.getElementById("login").onclick = async () => {
+msg.textContent="Logging in...";
+const {data,error}=await db.auth.signInWithPassword({
+email:document.getElementById("loginEmail").value.trim(),
+password:document.getElementById("loginPassword").value
+});
+if(error){msg.textContent=error.message;return;}
+showDashboard(data.user);
+};
+
+async function showDashboard(user){
+document.getElementById("account").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("welcome").textContent="Welcome, "+(user.user_metadata.full_name || user.email);
+const box=document.getElementById("courses");
+const {data,error}=await db.from("courses").select("title,description").eq("published",true);
+box.replaceChildren();
+if(error){box.textContent="Courses could not load. Please try again.";return;}
+if(!data.length){box.textContent="Our courses are being prepared. Please check back soon.";return;}
+data.forEach(course=>{
+const item=document.createElement("div");
+item.className="course";
+const title=document.createElement("h3");
+title.textContent=course.title;
+const desc=document.createElement("p");
+desc.textContent=course.description || "";
+item.append(title,desc);
+box.append(item);
+});
+}
+
+document.getElementById("logout").onclick=async()=>{
+await db.auth.signOut();
+document.getElementById("dashboard").style.display="none";
+document.getElementById("account").style.display="block";
+msg.textContent="You have logged out.";
+};
+
+db.auth.getSession().then(({data})=>{
+if(data.session)showDashboard(data.session.user);
+});
+</script>
 </body>
 </html>
