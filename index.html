@@ -45,6 +45,7 @@ footer{text-align:center;padding:25px;color:#aaa}
 <input id="loginEmail" type="email" placeholder="Email address">
 <input id="loginPassword" type="password" placeholder="Password">
   <label><input type="checkbox" style="width:auto" onclick="document.getElementById('loginPassword').type=this.checked?'text':'password'"> Show password</label>
+  <p><a href="#" id="forgotPassword">Forgot Password?</a></p>
 <button id="login">Login</button>
 <p id="message"></p>
 </section>
@@ -91,7 +92,27 @@ password:document.getElementById("loginPassword").value
 if(error){msg.textContent=error.message;return;}
 showDashboard(data.user);
 };
+document.getElementById("forgotPassword").onclick = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("loginEmail").value.trim();
 
+  if (!email) {
+    msg.textContent = "Please enter your email address first.";
+    return;
+  }
+
+  msg.textContent = "Sending password reset email...";
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+
+  if (error) {
+    msg.textContent = error.message;
+  } else {
+    msg.textContent = "Password reset email sent. Please check your inbox.";
+  }
+};
 async function showDashboard(user){
 document.getElementById("account").style.display="none";
 document.getElementById("dashboard").style.display="block";
